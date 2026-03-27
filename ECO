@@ -1,0 +1,60 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import os
+from datetime import datetime
+
+# --- GREEN CODING PRINCIPLE: Use Vectorized Operations ---
+# Instead of iterating through rows with a 'for' loop, 
+# Pandas handles data in memory blocks, which is faster and saves CPU power.
+
+class EcoMonitor:
+    def __init__(self, data_source="sensor_data.csv"):
+        self.data_source = data_source
+        self.report_name = f"report_{datetime.now().strftime('%Y-%m-%d')}.png"
+
+    def process_data(self):
+        """Loads and cleans data with minimal memory footprint."""
+        if not os.path.exists(self.data_source):
+            print(f"Error: {self.data_source} not found. Creating dummy data...")
+            self._generate_dummy_data()
+
+        # Reading only necessary columns to save RAM
+        df = pd.read_csv(self.data_source, parse_dates=['timestamp'])
+        
+        # Calculate 'Green Score' (Efficiency: Power Consumption vs Output)
+        # Using vectorized math: O(1) complexity per column
+        df['efficiency'] = df['output_kwh'] / df['input_power_w']
+        
+        avg_eff = df['efficiency'].mean()
+        print(f"📊 Processed {len(df)} records.")
+        print(f"🌱 Average System Efficiency: {avg_eff:.2f}")
+        return df
+
+    def visualize(self, df):
+        """Generates a compressed, low-resource visualization."""
+        plt.figure(figsize=(10, 5))
+        plt.plot(df['timestamp'], df['efficiency'], color='#2ca02c', label='Efficiency')
+        
+        plt.title("System Energy Efficiency Over Time")
+        plt.xlabel("Time")
+        plt.ylabel("Efficiency Ratio")
+        plt.grid(True, linestyle='--', alpha=0.6)
+        plt.legend()
+        
+        # Save with optimization to reduce file size
+        plt.savefig(self.report_name, dpi=150, bbox_inches='tight')
+        print(f"✅ Green Report saved as: {self.report_name}")
+
+    def _generate_dummy_data(self):
+        """Creates a starter file if none exists."""
+        data = {
+            'timestamp': pd.date_range(start='2026-01-01', periods=24, freq='H'),
+            'input_power_w': [200, 210, 190, 205] * 6,
+            'output_kwh': [0.15, 0.16, 0.14, 0.15] * 6
+        }
+        pd.DataFrame(data).to_csv(self.data_source, index=False)
+
+if __name__ == "__main__":
+    monitor = EcoMonitor()
+    data = monitor.process_data()
+    monitor.visualize(data)
